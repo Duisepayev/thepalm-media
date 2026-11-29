@@ -38,7 +38,7 @@ def endpng(name):
             l=l.filter(ImageFilter.GaussianBlur(12)); im.alpha_composite(l)
         d.text((x,y),t,font=f,fill=col)
     c('Ночь продолжается',170,ImageFont.truetype(SER,56),(250,236,205,255),(230,190,110,255))
-    c('Смотрите завтра в 22:00',300,ImageFont.truetype(FB,42),(214,180,110,255))
+    c('Смотрите завтра в 18:30',300,ImageFont.truetype(FB,42),(214,180,110,255))
     band=Image.new('RGBA',(W,300),(8,20,15,200)); im.alpha_composite(band,(0,H-300))
     c('The Palm · 24/7',H-260,ImageFont.truetype(FB,40),(251,244,234,255))
     c('Запись в WhatsApp',H-200,ImageFont.truetype(FM,32),(230,220,200,255))
@@ -49,7 +49,7 @@ def card(name):
     def c(t,y,f,col=(251,244,234)):
         tw=d.textlength(t,font=f); d.text(((W-tw)/2,y),t,font=f,fill=col)
     c('Кто он?',420,ImageFont.truetype(FB,96))
-    c('Смотрите завтра в 22:00',560,ImageFont.truetype(FB,44),(214,180,110))
+    c('Смотрите завтра в 18:30',560,ImageFont.truetype(FB,44),(214,180,110))
     c('«Смена» · серия 2',630,ImageFont.truetype(FM,34))
     c('The Palm · 24/7',880,ImageFont.truetype(FB,40))
     c('Запись в WhatsApp',950,ImageFont.truetype(FM,34))
