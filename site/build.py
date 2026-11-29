@@ -230,7 +230,7 @@ def layout(pg, title, description, body, image="reception.webp"):
       <p><a href="{S['instagram']}" target="_blank" rel="noopener">Instagram</a><br><a href="{S['tiktok']}" target="_blank" rel="noopener">TikTok</a></p>
     </div>
   </div>
-  <div class="wrap footer-bottom muted">© The Palm massage &amp; spa, Алматы</div>
+  <div class="wrap footer-bottom muted">© The Palm massage &amp; spa, Алматы · <a href="{pg.url('/privacy/')}">Политика конфиденциальности</a></div>
 </footer>
 <div class="mobile-bar">
   {btn_wa("WhatsApp", where="mobile_bar", cls="btn btn-primary")}
@@ -545,6 +545,35 @@ def page_404():
     return pg, layout(pg, "Страница не найдена — The Palm", "Страница не найдена.", body)
 
 
+def page_privacy():
+    pg = Page("/privacy/")
+    body = f"""
+<section class="page-head"><div class="wrap narrow"><h1>Политика конфиденциальности</h1>
+<p class="lead">Как The Palm massage &amp; spa обращается с вашими данными, когда вы пишете нам в WhatsApp, Instagram или записываетесь онлайн.</p></div></section>
+<section class="section"><div class="wrap narrow prose">
+<h2>Кто мы</h2>
+<p>{e(S['name'])}, {e(S['city'])}, {e(S['address'])}. Телефон и WhatsApp: {e(S['phone'])}. Почта: <a href="mailto:{e(S['email'])}">{e(S['email'])}</a>.</p>
+<h2>Какие данные мы получаем</h2>
+<ul>
+<li>номер телефона и имя из профиля WhatsApp;</li>
+<li>текст, голосовые сообщения и фото, которые вы нам отправляете;</li>
+<li>данные записи: программа, мастер, дата и время визита;</li>
+<li>рекламный источник, если вы пришли по объявлению (например, Instagram или Google).</li>
+</ul>
+<h2>Зачем</h2>
+<p>Чтобы ответить на вопросы, подобрать время и записать вас на процедуру, напомнить о визите и улучшать сервис. Часть ответов в WhatsApp готовит наш автоматический помощник на основе искусственного интеллекта; администраторы видят переписку и могут ответить сами.</p>
+<h2>Кому передаются данные</h2>
+<p>Только сервисам, без которых работа невозможна: WhatsApp (Meta) для переписки, система онлайн-записи Altegio для расписания, OpenAI для обработки текста и голосовых сообщений помощником. Мы не продаём и не передаём ваши данные для чужой рекламы.</p>
+<h2>Хранение и удаление</h2>
+<p>Переписка и данные записи хранятся на защищённых серверах столько, сколько нужно для обслуживания и учёта. Вы можете попросить показать или удалить ваши данные: напишите в WhatsApp {e(S['phone'])} или на {e(S['email'])}, мы ответим в течение 10 дней.</p>
+<h2>Изменения</h2>
+<p>Актуальная версия политики всегда на этой странице. Последнее обновление: 29 ноября 2026 года.</p>
+</div></section>
+"""
+    return pg, layout(pg, "Политика конфиденциальности — The Palm massage & spa",
+                      "Как The Palm обрабатывает данные клиентов в WhatsApp и при онлайн-записи.", body)
+
+
 MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"]
 
 
@@ -605,7 +634,7 @@ def main():
     if os.path.exists(DIST):
         shutil.rmtree(DIST)
     shutil.copytree(os.path.join(ROOT, "assets"), os.path.join(DIST, "assets"))
-    pages = [page_home(), page_prices(), page_masters(), page_contacts(), page_404()]
+    pages = [page_home(), page_prices(), page_masters(), page_contacts(), page_privacy(), page_404()]
     pages += [page_program(p) for p in PROGRAMS]
     pages += [page_blog()] + [page_post(p) for p in BLOG]
     for pg, content in pages:
