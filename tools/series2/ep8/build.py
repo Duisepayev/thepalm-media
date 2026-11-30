@@ -9,11 +9,15 @@ def wrap(d,t,f,maxw):
         if d.textlength(n,font=f)>maxw and cur: out.append(cur); cur=w
         else: cur=n
     out.append(cur); return out
-def sub_png(name,text,top=None,tag=None,size=40):
+def sub_png(name,text,top=None,tag=None,size=40,who=None):
     im=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(im)
     if text:
         f=ImageFont.truetype(FB,size); lines=wrap(d,text,f,W-120)
         lh=size+12; y=H-300-len(lines)*lh
+        if who:
+            fw=ImageFont.truetype(FB,32); ww=d.textlength(who,font=fw); xw=(W-ww)/2; yw=y-58
+            d.rounded_rectangle((xw-18,yw-4,xw+ww+18,yw+44),12,fill=(214,180,110,235))
+            d.text((xw,yw),who,font=fw,fill=(18,40,30))
         for ln in lines:
             tw=d.textlength(ln,font=f); x=(W-tw)/2
             d.rounded_rectangle((x-16,y-6,x+tw+16,y+lh-4),12,fill=(0,0,0,150))
@@ -65,7 +69,7 @@ def card(name):
 SEQ=json.load(open('seq.json'))
 parts=[]
 for i,s in enumerate(SEQ):
-    png=f'o{i}.png'; sub_png(png,s.get('sub'),s.get('top'),None)
+    png=f'o{i}.png'; sub_png(png,s.get('sub'),s.get('top'),None,who=s.get('who'))
     out=f'p{i}.mp4'; pad=',tpad=start_mode=clone:start_duration=0.5' if i==0 else ''
     vf=f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps=30,setsar=1{pad}[v];[v][1:v]overlay=0:0[o]"
     vol=s.get('vol',1.0)

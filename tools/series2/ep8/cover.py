@@ -3,7 +3,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 n='8'; T='Человек с блокнотом'; S='/tmp/claude-0/-home-user/fa883927-edfa-5f1c-9e31-1c33427ecd5c/scratchpad/ep8'
 FB='/usr/share/fonts/opentype/inter/Inter-Bold.otf'; FM='/usr/share/fonts/opentype/inter/Inter-Medium.otf'
 SER='/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
-im=Image.open(S+'/e-ibr.jpg').convert('RGB').resize((1080,1935)).crop((0,0,1080,1920)); W,H=im.size
+im=Image.open(S+'/cov8.jpg').convert('RGB').resize((1080,1935)).crop((0,0,1080,1920)); W,H=im.size
 dark=Image.new('RGB',(W,H),(10,24,18))
 g=Image.new('L',(1,H)); g2=Image.new('L',(1,H))
 for y in range(H): g.putpixel((0,y), int(max(0,220*(1-y/520)))); g2.putpixel((0,y), int(min(230,max(0,(y-1500)*0.6))))
