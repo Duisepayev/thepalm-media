@@ -78,7 +78,7 @@ for i,s in enumerate(SEQ):
     cmd+=['-c:v','libx264','-pix_fmt','yuv420p','-crf','20','-c:a','aac','-b:a','160k',out]
     subprocess.run(cmd,check=True); parts.append(out)
 endpng('end.png')
-subprocess.run(['ffmpeg','-loglevel','error','-y','-i','end.mp4','-loop','1','-i','end.png','-filter_complex',f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps=30,setsar=1,tpad=stop_mode=clone:stop_duration=1.5[v];[1:v]format=rgba,fade=t=in:st=1.2:d=0.8:alpha=1[t];[v][t]overlay=0:0:shortest=1[o];[0:a]volume=0.5,aresample=48000,aformat=channel_layouts=stereo,apad[a]",'-map','[o]','-map','[a]','-t','6.5','-c:v','libx264','-pix_fmt','yuv420p','-crf','20','-c:a','aac','-b:a','160k','pcard.mp4'],check=True)
+subprocess.run(['ffmpeg','-loglevel','error','-y','-i','end.mp4','-loop','1','-i','end.png','-filter_complex',f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps=30,setsar=1,tpad=stop_mode=clone:stop_duration=1.5[v];[1:v]format=rgba,fade=t=in:st=1.2:d=0.8:alpha=1[t];[v][t]overlay=0:0:shortest=1[o];[0:a]volume=0,aresample=48000,aformat=channel_layouts=stereo,apad[a]",'-map','[o]','-map','[a]','-t','6.5','-c:v','libx264','-pix_fmt','yuv420p','-crf','20','-c:a','aac','-b:a','160k','pcard.mp4'],check=True)
 parts.append('pcard.mp4')
 open('list.txt','w').write(''.join(f"file '{p}'\n" for p in parts))
 subprocess.run(['ffmpeg','-loglevel','error','-y','-f','concat','-safe','0','-i','list.txt','-c','copy','raw.mp4'],check=True)
