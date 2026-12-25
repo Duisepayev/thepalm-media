@@ -112,12 +112,27 @@ def btn_call(label="Позвонить", where="", cls="btn btn-ghost"):
 ICON_CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm12 7v10H5V9h14Zm-9 3H7v3h3v-3Z"/></svg>'
 
 
-def btn_online(where=""):
-    """Небольшая ссылка на онлайн-запись Altegio. Главная кнопка остаётся WhatsApp."""
-    if not S.get("booking_url"):
+# Нужны два мастера сразу, онлайн-форма записывает к одному: только через администратора
+NO_ONLINE = {"massazh-v-4-ruki", "massazh-dlya-dvoih"}
+
+
+def booking_link(service=None, master=None):
+    """Ссылка на онлайн-запись Altegio: общая, сразу на выбор времени услуги или на услуги мастера."""
+    base = S["booking_url"].rstrip("/")
+    company = f"{base}/company/{S['altegio_location_id']}/personal"
+    if service:
+        return f"{company}/select-time?o=s{service}"
+    if master:
+        return f"{company}/select-services?o=m{master}"
+    return base + "/"
+
+
+def btn_online(where="", label="Выбрать время онлайн", service=None, master=None, cls="btn-online"):
+    """Онлайн-запись Altegio, администратор её подтверждает. Главная кнопка остаётся WhatsApp."""
+    if not S.get("booking_enabled"):
         return ""
-    return (f'<a class="btn-online" href="{e(S["booking_url"])}" target="_blank" rel="noopener" '
-            f'data-track="online_booking_click" data-where="{e(where)}">{ICON_CAL}<span>Выбрать время онлайн</span></a>')
+    return (f'<a class="{cls}" href="{e(booking_link(service, master))}" target="_blank" rel="noopener" '
+            f'data-track="online_booking_click" data-where="{e(where)}">{ICON_CAL}<span>{e(label)}</span></a>')
 
 
 def jsonld():
@@ -327,6 +342,31 @@ def spa_card(pg, p):
 </article>"""
 
 
+def master_slide(pg, m):
+    """Карточка мастера в ленте на главной: фото, имя, опыт, три техники."""
+    return f"""<article class="slide">
+  {img(pg, m['photo'], 'Мастер ' + m['name'], 'slide-img', w=510, h=600)}
+  <div class="slide-body">
+    <h3>{e(m['name'])}</h3>
+    <p class="slide-exp">Опыт {e(m['experience'])}</p>
+    <p class="slide-skills">{e(", ".join(s.replace(" массаж", "").lower() if i else s.replace(" массаж", "") for i, s in enumerate(m['skills'][:3])))}</p>
+    {btn_wa("Записаться", topic="к мастеру " + m['name'], where="master", cls="btn btn-light btn-sm")}
+  </div>
+</article>"""
+
+
+def massage_tile(pg, p):
+    """Плитка массажа на главной: крупное фото, название и цена поверх."""
+    return f"""<a class="tile" href="{pg.url('/programmy/' + p['slug'] + '/')}">
+  {img(pg, p['image'], p['title'], 'tile-img', w=1024, h=768)}
+  <div class="tile-body">
+    <h3>{e(p['title'])}</h3>
+    <p>{e(p['lead'])}</p>
+    <span class="tile-price">от {fmt(min_price(p))}</span>
+  </div>
+</a>"""
+
+
 def master_card(pg, m):
     skills = "".join(f"<li>{e(s)}</li>" for s in m["skills"])
     return f"""<article class="master">
@@ -336,7 +376,8 @@ def master_card(pg, m):
     <p class="muted small">Опыт: {e(m['experience'])}</p>
     <p class="small">{e(m['about'])}</p>
     <ul class="tags">{skills}</ul>
-    {btn_wa("Записаться к " + m['name'], topic="к мастеру " + m['name'], where="master", cls="btn btn-outline btn-sm")}
+    <div class="master-actions">{btn_wa("Записаться", topic="к мастеру " + m['name'], where="master", cls="btn btn-outline btn-sm")}
+    {btn_online("master", "Время онлайн", master=m.get("altegio_id"))}</div>
   </div>
 </article>"""
 
@@ -344,6 +385,22 @@ def master_card(pg, m):
 def price_rows(items):
     return "".join(f'<div class="price-row"><span>{e(x["label"])}</span><span class="dots"></span><strong>{fmt(price_of(x))}</strong></div>'
                    for x in items)
+
+
+def price_rows_online(p):
+    """Цены на странице программы: у каждой длительности ссылка сразу на свободное время."""
+    rows = ""
+    for x in p["prices"]:
+        sid = x.get("altegio_id") if p["slug"] not in NO_ONLINE else None
+        link = btn_online("program_price", "Выбрать время", service=sid, cls="price-time") if sid else ""
+        rows += f'<div class="price-row"><span>{e(x["label"])}</span><span class="dots"></span><strong>{fmt(price_of(x))}</strong>{link}</div>'
+    return rows
+
+
+def online_note(p):
+    if not S.get("booking_enabled") or p["slug"] in NO_ONLINE or not any(x.get("altegio_id") for x in p["prices"]):
+        return ""
+    return '<p class="muted small">Можно выбрать время онлайн, администратор подтвердит запись.</p>'
 
 
 def price_list(pg):
@@ -367,7 +424,8 @@ def price_list(pg):
 def faq():
     qa = [
         ("Вы правда работаете круглосуточно?", "Да, The Palm открыт 24/7, без выходных. Можно прийти после работы, поздно вечером или ранним утром."),
-        ("Как записаться?", "Напишите нам в WhatsApp или позвоните по номеру " + S["phone"] + ". Администратор подберёт время и мастера."),
+        ("Как записаться?", "Напишите нам в WhatsApp или позвоните по номеру " + S["phone"] + ". Администратор подберёт время и мастера."
+         + (" Ещё можно выбрать время онлайн, администратор подтвердит запись." if S.get("booking_enabled") else "")),
         ("Сколько стоит массаж в Алматы в The Palm?", f"Экспресс-массаж 30 минут стоит {fmt(ALTEGIO[13436585]['price'])}, классический массаж всего тела 60 минут {fmt(ALTEGIO[13436575]['price'])}, 90 минут {fmt(ALTEGIO[13436576]['price'])}. Все цены есть на странице «Цены»."),
         ("Можно ли прийти на массаж ночью?", "Да. Напишите в WhatsApp, на какое время хотите прийти, администратор подтвердит мастера."),
         ("Есть ли скидки?", "По будням с 10:00 до 17:00 скидка 10% на все программы. Для первого посещения скидка 10% на любые процедуры."),
@@ -411,7 +469,7 @@ def contacts_block(pg, heading="Как нас найти"):
       <p class="lead">{e(S['address'])}<br><span class="muted">{e(S['address_hint'])}</span></p>
       <p><strong>{e(S['hours'])}</strong></p>
       <p><a href="tel:{S['phone_href']}" data-track="phone_click" data-where="contacts">{e(S['phone'])}</a> · <a href="mailto:{S['email']}">{e(S['email'])}</a></p>
-      <div class="btn-row">{btn_wa(where="contacts")}{btn_call(where="contacts")}</div>
+      <div class="btn-row">{btn_wa(where="contacts")}{btn_call(where="contacts")}{btn_online("contacts")}</div>
       <p class="route-links"><a href="{gmaps}" target="_blank" rel="noopener" data-track="route_click" data-where="google_maps">Маршрут в Google Maps</a>
       <a href="{gis}" target="_blank" rel="noopener" data-track="route_click" data-where="2gis">Открыть в 2ГИС</a></p>
     </div>
@@ -432,17 +490,19 @@ HOME_MASSAGE = ["klassicheskij-massazh", "stoun-massazh", "massazh-v-4-ruki", "m
 
 def page_home():
     pg = Page("/")
-    massage_cards = "".join(program_card(pg, by_slug(s)) for s in HOME_MASSAGE)
+    massage_tiles = "".join(massage_tile(pg, by_slug(s)) for s in HOME_MASSAGE)
     spa_cards = "".join(spa_card(pg, p) for p in PROGRAMS if p["group"] == "spa")
-    masters = "".join(master_card(pg, m) for m in MASTERS)
+    masters = "".join(master_slide(pg, m) for m in MASTERS)
     body = f"""
 <section class="hero">
-  {img(pg, 'hero.webp', 'Вход в The Palm massage & spa', 'hero-bg', loading='eager', w=1080, h=730)}
   <div class="wrap hero-inner">
-    <p class="eyebrow">Территория релакса в&nbsp;центре города · 24/7</p>
-    <h1>Массаж в&nbsp;Алматы круглосуточно</h1>
-    <p class="hero-text">Приватные кабинеты, сауна и {len(MASTERS)} мастеров. Классические и авторские массажи, SPA-программы с парением и пилингом. Работаем круглосуточно.</p>
-    <div class="btn-row">{btn_wa(where="hero")}{btn_call(S['phone'], where="hero", cls="btn btn-ghost")}</div>
+    <div class="hero-copy">
+      <h1>Массаж в&nbsp;Алматы круглосуточно</h1>
+      <p class="hero-text">Приватные кабинеты, сауна и {len(MASTERS)} мастеров на Аль-Фараби. Классические и авторские массажи, SPA-программы с парением и пилингом.</p>
+      <div class="btn-row">{btn_wa(where="hero")}{btn_call(S['phone'], where="hero", cls="btn btn-ghost")}</div>
+      {btn_online("hero")}
+    </div>
+    <div class="hero-photo">{img(pg, 'reception.webp', 'Ресепшен The Palm massage & spa в Алматы', 'hero-img', loading='eager', w=900, h=1373)}</div>
     <ul class="facts">
       <li><strong>24/7</strong><span>без выходных</span></li>
       <li><strong>от {fmt(min(min_price(p) for p in PROGRAMS if p['group'] == 'massage'))}</strong><span>массаж</span></li>
@@ -454,15 +514,16 @@ def page_home():
 {promos_block([0])}
 <section class="section" id="mastera">
   <div class="wrap">
-    <div class="section-head"><h2 class="h2">Наши мастера</h2><a class="link" href="{pg.url('/mastera/')}">Все мастера →</a></div>
-    <div class="masters">{masters}</div>
+    <div class="section-head"><h2 class="h2">Наши мастера</h2><div class="slider-nav" hidden><button type="button" data-slide="-1" aria-label="Предыдущие мастера">←</button><button type="button" data-slide="1" aria-label="Следующие мастера">→</button></div></div>
+    <div class="slider" id="masters-slider" tabindex="0" aria-label="Мастера The Palm">{masters}</div>
+    <p class="slider-more"><a class="link" href="{pg.url('/mastera/')}">Подробнее о мастерах →</a></p>
   </div>
 </section>
 {promos_block([1])}
 <section class="section" id="massazh">
   <div class="wrap">
     <div class="section-head"><h2 class="h2">Популярные массажи</h2><a class="link" href="{pg.url('/programmy/')}">Все цены →</a></div>
-    <div class="cards">{massage_cards}</div>
+    <div class="tiles">{massage_tiles}</div>
   </div>
 </section>
 <section class="section section-dark" id="spa">
@@ -472,21 +533,16 @@ def page_home():
   </div>
 </section>
 <section class="section comfort">
-  <div class="wrap comfort-grid">
-    {img(pg, 'reception.webp', 'Ресепшен The Palm', 'comfort-main', w=900, h=1373)}
-    <div>
-      <h2 class="h2">Комфорт в каждой детали</h2>
-      <p class="lead">Приходите налегке, остальное мы подготовим.</p>
-      <ul class="checks">
-        <li>Приватные кабинеты с приглушённым светом</li>
-        <li>Собственные душевые</li>
-        <li>Мягкие халаты и полотенца, одноразовые тапочки</li>
-        <li>Сауна, веники, банные шапки и масла</li>
-      </ul>
-      <div class="comfort-thumbs">
-        {img(pg, 'wardrobe.webp', 'Гардероб с халатами', w=900, h=1406)}
-        {img(pg, 'shower.webp', 'Душевая', w=1080, h=610)}
-      </div>
+  <div class="wrap">
+    <div class="comfort-head">
+      <h2 class="h2">Комфорт в&nbsp;каждой детали</h2>
+      <p class="lead">Приходите налегке. Халаты, полотенца и одноразовые тапочки ждут в&nbsp;кабинете, душевые свои, в&nbsp;сауне есть веники, банные шапки и масла.</p>
+    </div>
+    <div class="mosaic">
+      <figure class="mosaic-tall">{img(pg, 'garderob.webp', 'Гардероб с халатами и полотенцами в The Palm', w=896, h=1230)}<figcaption>Халаты и полотенца</figcaption></figure>
+      <figure class="mosaic-wide">{img(pg, 'room2.webp', 'Кабинет массажа с приглушённым светом', w=1080, h=610)}<figcaption>Приватные кабинеты</figcaption></figure>
+      <figure>{img(pg, 'sauna.webp', 'Сауна The Palm', w=1080, h=610)}<figcaption>Сауна</figcaption></figure>
+      <figure>{img(pg, 'shower.webp', 'Душевая', w=1080, h=610)}<figcaption>Душевые</figcaption></figure>
     </div>
   </div>
 </section>
@@ -497,7 +553,7 @@ def page_home():
 """
     return pg, layout(pg, "Массаж в Алматы 24/7: цены и запись | Салон The Palm",
                       f"Массаж в Алматы круглосуточно: классический, спортивный, стоун, в 4 руки, для двоих. От {fmt(ALTEGIO[13436585]['price'])}. Аль-Фараби 41/7. Запись в WhatsApp, −10% на первое посещение.",
-                      body, image="hero.webp")
+                      body, image="reception.webp")
 
 
 def masters_for(p):
@@ -539,7 +595,8 @@ def page_program(p):
       <p class="crumbs"><a href="{pg.url('/')}">Главная</a> / <a href="{pg.url(parent[1])}">{parent[0]}</a></p>
       <h1>{e(h1)}</h1>
       <p class="lead">{e(p['lead'])}</p>
-      <div class="price-card">{price_rows(p['prices'])}</div>
+      <div class="price-card">{price_rows_online(p)}</div>
+      {online_note(p)}
       <div class="btn-row">{btn_wa(topic=p['title'], where="program")}{btn_call(where="program")}</div>
       <p class="muted small">{e(S['promos'][0]['text'])} {e(S['promos'][1]['text'])}</p>
     </div>
@@ -627,7 +684,7 @@ def page_masters():
     body = f"""
 <section class="page-head"><div class="wrap">
   <h1>Наши мастера</h1>
-  <p class="lead">Выберите мастера и напишите нам в WhatsApp, мы подберём удобное время.</p>
+  <p class="lead">Выберите мастера и напишите нам в WhatsApp или посмотрите свободное время онлайн. Администратор подтвердит запись.</p>
 </div></section>
 <section class="section"><div class="wrap"><div class="masters">{cards}</div></div></section>
 {contacts_block(pg)}
