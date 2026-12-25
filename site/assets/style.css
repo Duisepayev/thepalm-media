@@ -273,7 +273,9 @@ p { margin: 0 0 1em; }
   .mate { aspect-ratio: 3/5; }
   .mate-body { left: 12px; right: 12px; bottom: 12px; }
   .mate-body h3 { font-size: 1.55rem; }
-  .mate-body p { font-size: .82rem; }
+  .mate-body p { font-size: .86rem; }
+  .mate-skills { display: none; } /* на узком экране текст закрывал бы лицо; техники есть на странице мастеров */
+  .mate::after { background: linear-gradient(to top, rgba(24,16,11,.94) 0%, rgba(24,16,11,.7) 26%, rgba(24,16,11,0) 52%); }
   .mate-body .btn { padding: .65em .6em; font-size: .88rem; }
   .team-help { padding: 16px; }
   .team-help h3 { font-size: 1.4rem; }
