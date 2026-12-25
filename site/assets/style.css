@@ -201,7 +201,7 @@ p { margin: 0 0 1em; }
 .site-footer h3 { font-family: var(--sans); font-size: .8rem; letter-spacing: .15em; text-transform: uppercase; color: var(--gold-2); }
 .site-footer a { text-decoration: none; }
 .site-footer a:hover { color: var(--gold-2); }
-.footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 28px; }
+.footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.3fr 1fr; gap: 28px; }
 .footer-bottom { margin-top: 32px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.1); font-size: .85rem; }
 
 .mobile-bar { display: none; }
@@ -270,3 +270,10 @@ p { margin: 0 0 1em; }
 .map-cta { position: absolute; left: 12px; bottom: 12px; background: #1ba74b; color: #fff; font-weight: 700; font-size: .9rem; padding: 10px 16px; border-radius: 999px; box-shadow: 0 4px 12px rgba(0,0,0,.2); }
 .map-copy { position: absolute; right: 8px; bottom: 6px; font-size: .7rem; color: #555; background: rgba(255,255,255,.7); padding: 1px 6px; border-radius: 4px; }
 .map-static:hover .map-cta { filter: brightness(1.08); }
+
+/* какой массаж выбрать (главная) */
+.guide a { color: var(--gold); }
+.guide-list { margin: 1.4em 0; }
+.guide-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.guide-row span { display: block; }
+.guide-row strong { white-space: nowrap; }

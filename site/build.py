@@ -8,6 +8,7 @@ import html
 import json
 import os
 import posixpath
+import re
 import shutil
 import sys
 from urllib.parse import quote
@@ -34,6 +35,7 @@ PROGRAMS_DATA = load("programs.json")
 PROGRAMS = PROGRAMS_DATA["programs"]
 ALTEGIO = {s["id"]: s for s in load("altegio-services.json")["services"]}
 BLOG = load("blog.json")["posts"]
+TEXTS = load("program-texts.json")["programs"]
 
 GROUPS = [
     ("massage", "Массаж"),
@@ -140,12 +142,33 @@ def jsonld():
             "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
             "opens": "00:00", "closes": "23:59",
         }],
-        "sameAs": [S["instagram"], S["tiktok"]],
+        "sameAs": [S["instagram"], S["tiktok"], f"https://2gis.kz/almaty/firm/{S['twogis_firm_id']}"],
     }
+    return ld_script(data)
+
+
+def ld_script(data):
     return f'<script type="application/ld+json">{json.dumps(data, ensure_ascii=False)}</script>'
 
 
-def layout(pg, title, description, body, image="reception.webp"):
+def ld_crumbs(*items):
+    """Хлебные крошки: (название, путь) по порядку."""
+    return ld_script({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": i, "name": name, "item": S["domain"] + path}
+        for i, (name, path) in enumerate(items, 1)]})
+
+
+def ld_service(p):
+    return ld_script({
+        "@context": "https://schema.org", "@type": "Service", "name": p["title"], "serviceType": p["title"],
+        "description": TEXTS[p["slug"]]["description"], "url": f"{S['domain']}/programmy/{p['slug']}/",
+        "areaServed": {"@type": "City", "name": S["city"]},
+        "provider": {"@type": "DaySpa", "name": S["name"], "url": S["domain"] + "/", "telephone": S["phone_href"]},
+        "offers": [{"@type": "Offer", "name": x["label"], "price": price_of(x), "priceCurrency": "KZT"} for x in p["prices"]],
+    })
+
+
+def layout(pg, title, description, body, image="reception.webp", head=""):
     gtm = S.get("gtm_id")
     gtm_head = gtm_body = ""
     if gtm and not PREVIEW:
@@ -166,7 +189,7 @@ def layout(pg, title, description, body, image="reception.webp"):
         gtm_body += (f'<noscript><div><img src="https://mc.yandex.ru/watch/{ym}" '
                      f'style="position:absolute;left:-9999px" alt=""></div></noscript>')
     u = pg.url
-    nav = [("/programmy/", "Цены"), ("/#massazh", "Массаж"), ("/#spa", "SPA"), ("/mastera/", "Мастера"), ("/contact/", "Контакты")]
+    nav = [("/programmy/", "Цены"), ("/#massazh", "Массаж"), ("/spa/", "SPA"), ("/mastera/", "Мастера"), ("/contact/", "Контакты")]
     nav_html = "".join(
         f'<a href="{u("/") + href[1:] if href.startswith("/#") else u(href)}">{e(label)}</a>' for href, label in nav)
     canonical = S["domain"] + pg.path
@@ -190,7 +213,7 @@ def layout(pg, title, description, body, image="reception.webp"):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{u('/assets/style.css')}?v={ASSET_V}">
-{jsonld()}
+{jsonld()}{head}
 {gtm_head}
 </head>
 <body>
@@ -223,7 +246,11 @@ def layout(pg, title, description, body, image="reception.webp"):
     </div>
     <div>
       <h3>Разделы</h3>
-      <p><a href="{u('/programmy/')}">Цены и программы</a><br><a href="{u('/mastera/')}">Мастера</a><br><a href="{u('/blog/')}">Блог</a><br><a href="{u('/contact/')}">Контакты</a></p>
+      <p><a href="{u('/programmy/')}">Цены и программы</a><br><a href="{u('/spa/')}">SPA-программы</a><br><a href="{u('/mastera/')}">Мастера</a><br><a href="{u('/blog/')}">Блог</a><br><a href="{u('/contact/')}">Контакты</a></p>
+    </div>
+    <div class="footer-programs">
+      <h3>Массаж и SPA</h3>
+      <p>{"<br>".join(f'<a href="{u("/programmy/" + x["slug"] + "/")}">{e(x["title"])}</a>' for x in PROGRAMS)}</p>
     </div>
     <div>
       <h3>Мы в соцсетях</h3>
@@ -244,6 +271,8 @@ def layout(pg, title, description, body, image="reception.webp"):
 
 def img(pg, name, alt, cls="", loading="lazy", w=None, h=None):
     size = f' width="{w}" height="{h}"' if w and h else ""
+    if loading == "eager":
+        size += ' fetchpriority="high"'
     return f'<img class="{cls}" src="{pg.url("/assets/img/" + name)}" alt="{e(alt)}" loading="{loading}"{size}>'
 
 
@@ -339,6 +368,8 @@ def faq():
     qa = [
         ("Вы правда работаете круглосуточно?", "Да, The Palm открыт 24/7, без выходных. Можно прийти после работы, поздно вечером или ранним утром."),
         ("Как записаться?", "Напишите нам в WhatsApp или позвоните по номеру " + S["phone"] + ". Администратор подберёт время и мастера."),
+        ("Сколько стоит массаж в Алматы в The Palm?", f"Экспресс-массаж 30 минут стоит {fmt(ALTEGIO[13436585]['price'])}, классический массаж всего тела 60 минут {fmt(ALTEGIO[13436575]['price'])}, 90 минут {fmt(ALTEGIO[13436576]['price'])}. Все цены есть на странице «Цены»."),
+        ("Можно ли прийти на массаж ночью?", "Да. Напишите в WhatsApp, на какое время хотите прийти, администратор подтвердит мастера."),
         ("Есть ли скидки?", "По будням с 10:00 до 17:00 скидка 10% на все программы. Для первого посещения скидка 10% на любые процедуры."),
         ("Что взять с собой?", "Ничего. Есть душевые, халаты, полотенца и одноразовые тапочки. Приходите налегке."),
     ]
@@ -349,6 +380,24 @@ def faq():
               '<a href="https://pro-body.kz/almaty" target="_blank" rel="noopener" data-track="probody_click">Pro-body.kz</a>. '
               'Там анкеты с фото, ценами и отзывами.</p></details>')
     return f'<section class="section"><div class="wrap narrow"><h2 class="h2">Частые вопросы</h2><div class="faq">{items}</div></div></section>'
+
+
+def massage_guide(pg):
+    """Текстовый блок главной: какой массаж выбрать, со ссылками и ценами на все виды массажа."""
+    rows = "".join(
+        f'<div class="guide-row"><div><a href="{pg.url("/programmy/" + p["slug"] + "/")}">{e(p["title"])}</a>'
+        f'<span class="muted small">{e(TEXTS[p["slug"]]["for_whom"][0])}</span></div><strong>от {fmt(min_price(p))}</strong></div>'
+        for p in PROGRAMS if p["group"] == "massage")
+    link = lambda slug, text: f'<a href="{pg.url("/programmy/" + slug + "/")}">{text}</a>'
+    return f"""<section class="section" id="vybrat-massazh">
+  <div class="wrap narrow prose guide">
+    <h2 class="h2">Какой массаж выбрать</h2>
+    <p>The Palm — салон массажа и SPA на Аль-Фараби, угол Сейфуллина, в Бостандыкском районе Алматы. Мы открыты круглосуточно, поэтому на массаж можно прийти и утром до работы, и ночью.</p>
+    <p>Если вы на массаже впервые, начните с {link("klassicheskij-massazh", "классического")}: мастер подберёт силу нажатия под вас. После зала и бега берут {link("sportivnyj-massazh", "спортивный")}. Когда хочется тепла, выбирайте {link("stoun-massazh", "стоун-массаж")} горячими камнями. Прийти вдвоём можно на {link("massazh-dlya-dvoih", "массаж для двоих")} в одном кабинете.</p>
+    <div class="guide-list">{rows}</div>
+    <p>Хотите добавить парение и пилинг? Посмотрите <a href="{pg.url("/spa/")}">SPA-программы</a>. Сомневаетесь в выборе, напишите нам, администратор подскажет.</p>
+  </div>
+</section>"""
 
 
 def contacts_block(pg, heading="Как нас найти"):
@@ -390,8 +439,8 @@ def page_home():
 <section class="hero">
   {img(pg, 'hero.webp', 'Вход в The Palm massage & spa', 'hero-bg', loading='eager', w=1080, h=730)}
   <div class="wrap hero-inner">
-    <p class="eyebrow">Массаж и SPA в Алматы · 24/7</p>
-    <h1>Территория релакса в&nbsp;центре Алматы</h1>
+    <p class="eyebrow">Территория релакса в&nbsp;центре города · 24/7</p>
+    <h1>Массаж в&nbsp;Алматы круглосуточно</h1>
     <p class="hero-text">Приватные кабинеты, сауна и {len(MASTERS)} мастеров. Классические и авторские массажи, SPA-программы с парением и пилингом. Работаем круглосуточно.</p>
     <div class="btn-row">{btn_wa(where="hero")}{btn_call(S['phone'], where="hero", cls="btn btn-ghost")}</div>
     <ul class="facts">
@@ -418,7 +467,7 @@ def page_home():
 </section>
 <section class="section section-dark" id="spa">
   <div class="wrap">
-    <div class="section-head"><h2 class="h2">SPA-программы</h2><p class="muted">Массаж, парение, пилинг и уход в одном визите</p></div>
+    <div class="section-head"><h2 class="h2">SPA-программы</h2><a class="link" href="{pg.url('/spa/')}">Все SPA-программы →</a></div>
     <div class="spa-grid">{spa_cards}</div>
   </div>
 </section>
@@ -442,29 +491,53 @@ def page_home():
   </div>
 </section>
 {reviews_block()}
+{massage_guide(pg)}
 {faq()}
 {contacts_block(pg)}
 """
-    return pg, layout(pg, "Массаж и SPA в Алматы 24/7 — The Palm massage & spa",
-                      "Массаж и SPA-программы в Алматы круглосуточно. Аль-Фараби 41/7, ЖК Metropole. Цены на сайте, запись в WhatsApp. −10% на первое посещение.",
+    return pg, layout(pg, "Массаж в Алматы 24/7: цены и запись | Салон The Palm",
+                      f"Массаж в Алматы круглосуточно: классический, спортивный, стоун, в 4 руки, для двоих. От {fmt(ALTEGIO[13436585]['price'])}. Аль-Фараби 41/7. Запись в WhatsApp, −10% на первое посещение.",
                       body, image="hero.webp")
+
+
+def masters_for(p):
+    """Мастера, у которых эта техника указана в навыках (data/masters.json)."""
+    names = {p["title"].lower()} | {"массаж лица" if p["slug"] == "skulpturnyj-massazh-lica" else "", "точечный массаж" if p["slug"] == "kitajskij-tochechnyj-massazh" else ""}
+    return [m for m in MASTERS if any(s.lower() in names for s in m["skills"])]
 
 
 def page_program(p):
     pg = Page(f"/programmy/{p['slug']}/")
+    t = TEXTS[p["slug"]]
+    h1 = p.get("seo_title") or p["title"]
     comps = ""
     if p["components"]:
         comps = '<h2 class="h3">Что входит</h2><ul class="checks">' + "".join(f"<li>{e(c)}</li>" for c in p["components"]) + "</ul>"
     note = f'<p class="note">{e(p["note"])}</p>' if p.get("note") else ""
-    body_text = f'<p>{e(p["body"])}</p>' if p["body"] else ""
-    others = [x for x in PROGRAMS if x["group"] == p["group"] and x["slug"] != p["slug"]][:3]
-    other_cards = "".join(program_card(pg, x) for x in others)
+    body_text = (f'<p>{e(p["body"])}</p>' if p["body"] else "") + "".join(f"<p>{e(x)}</p>" for x in t["text"])
+    who = '<h2 class="h3">Когда выбирают</h2><ul class="checks">' + "".join(f"<li>{e(x)}</li>" for x in t["for_whom"]) + "</ul>"
+    how = f'<h2 class="h3">Как всё проходит</h2><p>{e(t["how"])}</p>'
+    ms = masters_for(p)
+    masters = ""
+    if ms:
+        lst = ", ".join(f'{e(m["name"])} (опыт {e(m["experience"])})' for m in ms)
+        masters = f'<h2 class="h3">Кто из мастеров делает</h2><p>{lst}. <a class="link" href="{pg.url("/mastera/")}">Посмотреть мастеров →</a></p>'
+    contra = (f'<h2 class="h3">Когда визит лучше отложить</h2><p>При температуре, воспалении, повреждениях кожи и обострении болезней массаж и парение не делают. '
+              f'При беременности и хронических заболеваниях сначала посоветуйтесь с врачом. Подробнее в статье <a class="link" href="{pg.url("/tabu-v-massazhe-mify-i-pravda/")}">о противопоказаниях</a>.</p>')
+    qa = "".join(f'<details><summary>{e(x["q"])}</summary><p>{e(x["a"])}</p></details>' for x in t["faq"])
+    others = [x for x in PROGRAMS if x["group"] == p["group"] and x["slug"] != p["slug"]]
+    if not others:
+        others = [x for x in PROGRAMS if x["group"] == "spa"]
+    # Соседние по списку, а не всегда первые три: ссылки получают все программы
+    i = [x["slug"] for x in PROGRAMS].index(p["slug"]) % len(others)
+    other_cards = "".join(program_card(pg, x) for x in (others[i:] + others[:i])[:3])
+    parent = ("SPA", "/spa/") if p["group"] == "spa" else ("Цены", "/programmy/")
     body = f"""
 <section class="program-hero">
   <div class="wrap program-grid">
     <div>
-      <p class="crumbs"><a href="{pg.url('/')}">Главная</a> / <a href="{pg.url('/programmy/')}">Цены</a></p>
-      <h1>{e(p['title'])}</h1>
+      <p class="crumbs"><a href="{pg.url('/')}">Главная</a> / <a href="{pg.url(parent[1])}">{parent[0]}</a></p>
+      <h1>{e(h1)}</h1>
       <p class="lead">{e(p['lead'])}</p>
       <div class="price-card">{price_rows(p['prices'])}</div>
       <div class="btn-row">{btn_wa(topic=p['title'], where="program")}{btn_call(where="program")}</div>
@@ -477,7 +550,13 @@ def page_program(p):
   <div class="wrap narrow prose">
     {body_text}
     {comps}
+    {who}
+    {how}
     {note}
+    {masters}
+    {contra}
+    <h2 class="h3">Вопросы</h2>
+    <div class="faq">{qa}</div>
   </div>
 </section>
 <section class="section">
@@ -488,9 +567,42 @@ def page_program(p):
 </section>
 {contacts_block(pg)}
 """
-    title = f"{p.get('seo_title') or p['title']} — от {fmt(min_price(p))} | The Palm 24/7"
-    desc = f"{p['title']} в The Palm massage & spa, Алматы. {p['lead']} Цена от {fmt(min_price(p))}. Работаем 24/7, запись в WhatsApp."
-    return pg, layout(pg, title, desc, body, image=p["image"])
+    title = f"{h1} — от {fmt(min_price(p))} | The Palm 24/7"
+    desc = f"{t['description']} От {fmt(min_price(p))}. Аль-Фараби 41/7, круглосуточно, запись в WhatsApp."
+    head = ld_service(p) + ld_crumbs(("Главная", "/"), parent, (p["title"], pg.path))
+    return pg, layout(pg, title, desc, body, image=p["image"], head=head)
+
+
+def page_spa():
+    pg = Page("/spa/")
+    spa = [p for p in PROGRAMS if p["group"] == "spa"]
+    cards = "".join(spa_card(pg, p) for p in spa)
+    single = [{"altegio_id": 13436602, "label": "Парение"}, {"altegio_id": 13436603, "label": "Пилинг"},
+              {"altegio_id": 13436605, "label": "Скрабирование"}]
+    body = f"""
+<section class="page-head"><div class="wrap">
+  <p class="crumbs"><a href="{pg.url('/')}">Главная</a> / SPA</p>
+  <h1>SPA в&nbsp;Алматы: программы и цены</h1>
+  <p class="lead">Массаж, парение, пилинг и уход в одном визите. {len(spa)} программы от {fmt(min(min_price(p) for p in spa))}, круглосуточно.</p>
+  <div class="btn-row">{btn_wa(where="spa_top")}{btn_call(where="spa_top")}</div>
+</div></section>
+<section class="section section-dark"><div class="wrap"><div class="spa-grid">{cards}</div></div></section>
+<section class="section"><div class="wrap narrow prose">
+  <h2 class="h2">Как выбрать SPA-программу</h2>
+  <p>Если вы в SPA впервые, начните с «Пробуждения»: парение, пилинг и час массажа. «Гармония» устроена так же, но массаж длится полтора часа. «The Palm» самая полная, с шоколадным обёртыванием и чайной церемонией. В программе «Для неё» больше ухода за телом, лицом и волосами.</p>
+  <p>Брать с собой ничего не нужно: халаты, полотенца, тапочки и банные шапки есть на месте. После программы можно принять душ.</p>
+  <h2 class="h3">Отдельные SPA-услуги</h2>
+  {price_rows(single)}
+  <h2 class="h3">SPA-ритуалы</h2>
+  {price_rows(PROGRAMS_DATA["rituals"])}
+  <p class="muted small">Состав ритуалов расскажет администратор в WhatsApp.</p>
+  <p>Нужен только массаж или сауна? Смотрите <a class="link" href="{pg.url('/programmy/')}">все цены</a> и <a class="link" href="{pg.url('/programmy/sauna/')}">сауну с парением</a>.</p>
+</div></section>
+{contacts_block(pg)}
+"""
+    return pg, layout(pg, "SPA в Алматы 24/7: программы и цены | SPA-салон The Palm",
+                      f"SPA-программы в Алматы: парение, пилинг, обёртывание и массаж. От {fmt(min(min_price(p) for p in spa))}. SPA-салон The Palm, Аль-Фараби 41/7, круглосуточно.",
+                      body, image="prog-spa-the-palm.webp", head=ld_crumbs(("Главная", "/"), ("SPA", "/spa/")))
 
 
 def page_prices():
@@ -600,7 +712,10 @@ def page_blog():
 
 def page_post(p):
     pg = Page(f"/{p['slug']}/")
-    content = p["html"].replace("<a data-wa>", f'<a href="{e(wa_link())}" target="_blank" rel="noopener" data-track="whatsapp_click" data-where="blog_inline">')
+    content = re.sub(r"\{price:(\d+)\}", lambda m: fmt(price_of({"altegio_id": int(m[1]), "label": p["slug"]})), p["html"])
+    content = re.sub(r'href="(/[^"]*)"', lambda m: f'href="{pg.url(m[1])}"', content)
+    prog = by_slug(p["program"])
+    content = content.replace("<a data-wa>", f'<a href="{e(wa_link())}" target="_blank" rel="noopener" data-track="whatsapp_click" data-where="blog_inline">')
     body = f"""
 <article class="section post">
   <div class="wrap narrow">
@@ -610,13 +725,18 @@ def page_post(p):
     <div class="prose">{content}</div>
     <div class="post-cta">
       <h2 class="h3">Записаться в The Palm</h2>
-      <p>Массаж и SPA в Алматы, круглосуточно. {e(S['address_short'])}.</p>
+      <p><a class="link" href="{pg.url('/programmy/' + prog['slug'] + '/')}">{e(prog['title'])}</a> от {fmt(min_price(prog))}. Массаж и SPA в Алматы, круглосуточно. {e(S['address_short'])}.</p>
       <div class="btn-row">{btn_wa(where="blog_post")}<a class="btn btn-outline" href="{pg.url('/programmy/')}">Цены и программы</a></div>
     </div>
   </div>
 </article>
 """
-    return pg, layout(pg, f"{p['title']} — блог The Palm", p["description"], body)
+    article = ld_script({"@context": "https://schema.org", "@type": "BlogPosting", "headline": p["title"],
+                         "datePublished": p["date"], "inLanguage": "ru", "mainEntityOfPage": S["domain"] + pg.path,
+                         "author": {"@type": "Organization", "name": S["name"]},
+                         "publisher": {"@type": "Organization", "name": S["name"], "url": S["domain"] + "/"}})
+    return pg, layout(pg, f"{p['title']} | The Palm", p["description"], body,
+                      head=article + ld_crumbs(("Главная", "/"), ("Блог", "/blog/"), (p["title"], pg.path)))
 
 
 # ---------- сборка ----------
@@ -634,7 +754,7 @@ def main():
     if os.path.exists(DIST):
         shutil.rmtree(DIST)
     shutil.copytree(os.path.join(ROOT, "assets"), os.path.join(DIST, "assets"))
-    pages = [page_home(), page_prices(), page_masters(), page_contacts(), page_privacy(), page_404()]
+    pages = [page_home(), page_prices(), page_spa(), page_masters(), page_contacts(), page_privacy(), page_404()]
     pages += [page_program(p) for p in PROGRAMS]
     pages += [page_blog()] + [page_post(p) for p in BLOG]
     for pg, content in pages:
@@ -648,11 +768,16 @@ def main():
             redirects.append(f"{old.rstrip('/')} /programmy/{p['slug']}/ 301")
     redirects += ["/product-category/* /programmy/ 301", "/shop/ /programmy/ 301"]
     # Не перенесённые статьи и старые служебные страницы WordPress
-    for old in ["/body-massage/", "/spa-massage-almaty/", "/body-massage-almaty/", "/about-hotel/", "/massage-almaty/", "/refund_returns-2/"]:
+    for old in ["/body-massage/", "/spa-massage-almaty/", "/body-massage-almaty/", "/about-hotel/", "/massage-almaty/", "/refund_returns-2/",
+                "/massage-almaty-body/", "/go-to-body-massage/"]:
         redirects.append(f"{old} / 301")
         redirects.append(f"{old.rstrip('/')} / 301")
     with open(os.path.join(DIST, "_redirects"), "w") as f:
         f.write("\n".join(redirects) + "\n")
+
+    # Картинки и стили браузер хранит неделю (style.css и main.js с версией в адресе)
+    with open(os.path.join(DIST, "_headers"), "w") as f:
+        f.write("/assets/*\n  Cache-Control: public, max-age=604800\n")
 
     urls = [pg.path for pg, _ in pages if pg.path.endswith("/")]
     with open(os.path.join(DIST, "sitemap.xml"), "w") as f:
