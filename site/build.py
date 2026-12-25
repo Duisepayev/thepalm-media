@@ -13,6 +13,8 @@ import shutil
 import sys
 from urllib.parse import quote
 
+from i18n import LANGS, SEP, Translator, alternates, switcher
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(ROOT, "dist")
 PREVIEW = "--preview" in sys.argv
@@ -216,6 +218,7 @@ def layout(pg, title, description, body, image="reception.webp", head=""):
 <title>{e(title)}</title>
 <meta name="description" content="{e(description)}">
 <link rel="canonical" href="{canonical}">
+<!--alternates-->
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ru_RU">
 <meta property="og:title" content="{e(title)}">
@@ -237,6 +240,7 @@ def layout(pg, title, description, body, image="reception.webp", head=""):
   <div class="wrap header-row">
     <a class="logo" href="{u('/')}"><span class="logo-main">The Palm</span><span class="logo-sub">massage &amp; spa</span></a>
     <nav class="nav" id="nav">{nav_html}</nav>
+    <!--langs-->
     <div class="header-cta">
       <a class="header-phone" href="tel:{S['phone_href']}" data-track="phone_click" data-where="header">{e(S['phone'])}</a>
       {btn_wa("Записаться", where="header", cls="btn btn-primary btn-sm")}
@@ -251,7 +255,7 @@ def layout(pg, title, description, body, image="reception.webp", head=""):
   <div class="wrap footer-grid">
     <div>
       <div class="logo"><span class="logo-main">The Palm</span><span class="logo-sub">massage &amp; spa</span></div>
-      <p class="muted">Массаж и SPA в Алматы. {e(S['hours'])}.</p>
+      <p class="muted">Массаж и SPA в Алматы. Круглосуточно, без выходных.</p>
     </div>
     <div>
       <h3>Контакты</h3>
@@ -307,11 +311,11 @@ def promos_block(only=None):
 def reviews_block():
     r = REVIEWS
     items = "".join(f'<figure class="review"><div class="review-stars" aria-hidden="true">★★★★★</div>'
-                    f'<blockquote>«{e(x["text"])}»</blockquote>'
-                    f'<figcaption>{e(x["name"])} · <span>{e(x["date"])}</span></figcaption></figure>' for x in r["reviews"])
+                    f'<blockquote>{e(x["text"])}</blockquote>'
+                    f'<figcaption><b>{e(x["name"])}</b> · <span>{e(x["date"])}</span></figcaption></figure>' for x in r["reviews"])
     return f"""<section class="section" id="otzyvy">
   <div class="wrap">
-    <div class="section-head"><h2 class="h2">Отзывы гостей</h2><a class="link" href="{e(r['url'])}" target="_blank" rel="noopener" data-track="reviews_click">{e(r['source'])}: ★ {e(r['rating'])} · {r['ratings_count']} оценок →</a></div>
+    <div class="section-head"><h2 class="h2">Отзывы гостей</h2><a class="link" href="{e(r['url'])}" target="_blank" rel="noopener" data-track="reviews_click"><span>2ГИС</span>: ★ {e(r['rating'])} · {r['ratings_count']} <span>оценок →</span></a></div>
     <div class="reviews">{items}</div>
   </div>
 </section>"""
@@ -328,13 +332,13 @@ def program_card(pg, p):
 </a>"""
 
 
-def spa_card(pg, p):
+def spa_card(pg, p, h="h3"):
     comps = "".join(f"<li>{e(c)}</li>" for c in p["components"])
     dur = p["prices"][0]["label"]
     return f"""<article class="spa-card">
   {img(pg, p['image'], p['title'], 'spa-img', w=1080, h=610)}
   <div class="spa-body">
-    <h3><a href="{pg.url('/programmy/' + p['slug'] + '/')}">{e(p['title'])}</a></h3>
+    <{h} class="card-title"><a href="{pg.url('/programmy/' + p['slug'] + '/')}">{e(p['title'])}</a></{h}>
     <p class="spa-meta"><span class="price">{fmt(min_price(p))}</span> · {e(dur)}</p>
     <ul class="checks">{comps}</ul>
     {btn_wa("Записаться", topic=p['title'], where="spa_card", cls="btn btn-outline btn-sm")}
@@ -345,11 +349,11 @@ def spa_card(pg, p):
 def master_tile(pg, m):
     """Карточка мастера на главной: крупное фото, имя, опыт, три техники. Видны все мастера сразу."""
     return f"""<article class="mate">
-  {img(pg, m['photo'], 'Мастер ' + m['name'], 'mate-img', w=510, h=600)}
+  {img(pg, m['photo'], 'Мастер массажа ' + SEP + m['name'], 'mate-img', w=510, h=600)}
   <div class="mate-body">
     <h3>{e(m['name'])}</h3>
-    <p class="mate-exp">Опыт {e(m['experience'])}</p>
-    <p class="mate-skills">{e(", ".join(s.replace(" массаж", "").lower() if i else s.replace(" массаж", "") for i, s in enumerate(m['skills'][:3])))}</p>
+    <p class="mate-exp">опыт {e(m['experience'])}</p>
+    <p class="mate-skills">{" · ".join(f"<span>{e(s.replace(' массаж', ''))}</span>" for s in m['skills'][:3])}</p>
     {btn_wa("Записаться", topic="к мастеру " + m['name'], where="master", cls="btn btn-light btn-sm")}
   </div>
 </article>"""
@@ -370,10 +374,10 @@ def massage_tile(pg, p):
 def master_card(pg, m):
     skills = "".join(f"<li>{e(s)}</li>" for s in m["skills"])
     return f"""<article class="master">
-  {img(pg, m['photo'], 'Мастер ' + m['name'], 'master-img', w=510, h=600)}
+  {img(pg, m['photo'], 'Мастер массажа ' + SEP + m['name'], 'master-img', w=510, h=600)}
   <div class="master-body">
-    <h3>{e(m['name'])}</h3>
-    <p class="muted small">Опыт: {e(m['experience'])}</p>
+    <h2 class="card-title">{e(m['name'])}</h2>
+    <p class="muted small mate-exp">опыт {e(m['experience'])}</p>
     <p class="small">{e(m['about'])}</p>
     <ul class="tags">{skills}</ul>
     <div class="master-actions">{btn_wa("Записаться", topic="к мастеру " + m['name'], where="master", cls="btn btn-outline btn-sm")}
@@ -581,8 +585,8 @@ def page_program(p):
     ms = masters_for(p)
     masters = ""
     if ms:
-        lst = ", ".join(f'{e(m["name"])} (опыт {e(m["experience"])})' for m in ms)
-        masters = f'<h2 class="h3">Кто из мастеров делает</h2><p>{lst}. <a class="link" href="{pg.url("/mastera/")}">Посмотреть мастеров →</a></p>'
+        lst = "".join(f'<li><strong>{e(m["name"])}</strong> <span>опыт {e(m["experience"])}</span></li>' for m in ms)
+        masters = f'<h2 class="h3">Кто из мастеров делает</h2><ul class="who">{lst}</ul><p><a class="link" href="{pg.url("/mastera/")}">Посмотреть мастеров →</a></p>'
     contra = (f'<h2 class="h3">Когда визит лучше отложить</h2><p>При температуре, воспалении, повреждениях кожи и обострении болезней массаж и парение не делают. '
               f'При беременности и хронических заболеваниях сначала посоветуйтесь с врачом. Подробнее в статье <a class="link" href="{pg.url("/tabu-v-massazhe-mify-i-pravda/")}">о противопоказаниях</a>.</p>')
     qa = "".join(f'<details><summary>{e(x["q"])}</summary><p>{e(x["a"])}</p></details>' for x in t["faq"])
@@ -603,7 +607,7 @@ def page_program(p):
       <div class="price-card">{price_rows_online(p)}</div>
       {online_note(p)}
       <div class="btn-row">{btn_wa(topic=p['title'], where="program")}{btn_call(where="program")}</div>
-      <p class="muted small">{e(S['promos'][0]['text'])} {e(S['promos'][1]['text'])}</p>
+      <p class="muted small"><span>{e(S['promos'][0]['text'])}</span> <span>{e(S['promos'][1]['text'])}</span></p>
     </div>
     {img(pg, p['image'], p['title'], 'program-img', loading='eager', w=1080, h=610)}
   </div>
@@ -629,8 +633,8 @@ def page_program(p):
 </section>
 {contacts_block(pg)}
 """
-    title = f"{h1} — от {fmt(min_price(p))} | The Palm 24/7"
-    desc = f"{t['description']} От {fmt(min_price(p))}. Аль-Фараби 41/7, круглосуточно, запись в WhatsApp."
+    title = f"{h1}{SEP} — от {fmt(min_price(p))} | The Palm 24/7"
+    desc = f"{t['description']}{SEP} От {fmt(min_price(p))}. Аль-Фараби 41/7, круглосуточно, запись в WhatsApp."
     head = ld_service(p) + ld_crumbs(("Главная", "/"), parent, (p["title"], pg.path))
     return pg, layout(pg, title, desc, body, image=p["image"], head=head)
 
@@ -638,7 +642,7 @@ def page_program(p):
 def page_spa():
     pg = Page("/spa/")
     spa = [p for p in PROGRAMS if p["group"] == "spa"]
-    cards = "".join(spa_card(pg, p) for p in spa)
+    cards = "".join(spa_card(pg, p, "h2") for p in spa)
     single = [{"altegio_id": 13436602, "label": "Парение"}, {"altegio_id": 13436603, "label": "Пилинг"},
               {"altegio_id": 13436605, "label": "Скрабирование"}]
     body = f"""
@@ -716,7 +720,9 @@ def page_404():
   <p class="lead">Возможно, она переехала. Посмотрите <a href="{pg.url('/programmy/')}">цены и программы</a> или напишите нам.</p>
   <div class="btn-row">{btn_wa(where="404")}</div>
 </div></section>"""
-    return pg, layout(pg, "Страница не найдена — The Palm", "Страница не найдена.", body)
+    page = layout(pg, "Страница не найдена — The Palm", "Страница не найдена.", body)
+    # Cloudflare отдаёт эту страницу по любому адресу, в том числе вложенному: пути считаем от корня сайта
+    return pg, page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="/">', 1)
 
 
 def page_privacy():
@@ -816,11 +822,26 @@ def main():
     if os.path.exists(DIST):
         shutil.rmtree(DIST)
     shutil.copytree(os.path.join(ROOT, "assets"), os.path.join(DIST, "assets"))
+    translators = {lang: Translator(lang) for lang, _, _ in LANGS if lang != "ru"}
     pages = [page_home(), page_prices(), page_spa(), page_masters(), page_contacts(), page_privacy(), page_404()]
     pages += [page_program(p) for p in PROGRAMS]
     pages += [page_blog()] + [page_post(p) for p in BLOG]
+    # Статьи блога и страница 404 только на русском
+    translated = {"/", "/spa/", "/mastera/", "/contact/", "/privacy/"} | {pg.path for pg, _ in pages if pg.path.startswith("/programmy/")}
     for pg, content in pages:
-        write(pg.path, content)
+        for lang, _, _ in LANGS:
+            if lang != "ru" and pg.path not in translated:
+                continue
+            tr = translators[lang] if lang != "ru" else None
+            page = tr.page(content, pg.path, translated, S["domain"]) if tr else content.replace(SEP, "")
+            page = page.replace("<!--alternates-->", alternates(pg.path, translated, S["domain"]))
+            page = page.replace("<!--langs-->", switcher(pg.path, lang, translated))
+            write(pg.path if not tr else f"/{lang}{pg.path}", page)
+    for lang, tr in translators.items():
+        if tr.missing:
+            print(f"ВНИМАНИЕ: в data/i18n/{lang}.json нет перевода {len(tr.missing)} строк, на сайте они по-русски:")
+            for s in list(tr.missing)[:20]:
+                print("  ", s[:120])
 
     # Переадресация старых адресов WordPress (Cloudflare Pages _redirects)
     redirects = ["/elementor-6259/ /mastera/ 301", "/elementor-6259 /mastera/ 301"]
@@ -844,7 +865,10 @@ def main():
     urls = [pg.path for pg, _ in pages if pg.path.endswith("/")]
     with open(os.path.join(DIST, "sitemap.xml"), "w") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
-        f.write("".join(f"  <url><loc>{S['domain']}{u}</loc></url>\n" for u in urls))
+        for u in urls:
+            for lang, _, _ in LANGS:
+                if lang == "ru" or u in translated:
+                    f.write(f"  <url><loc>{S['domain']}{'' if lang == 'ru' else '/' + lang}{u}</loc></url>\n")
         f.write("</urlset>\n")
     with open(os.path.join(DIST, "robots.txt"), "w") as f:
         f.write(f"User-agent: *\nAllow: /\nSitemap: {S['domain']}/sitemap.xml\n")
