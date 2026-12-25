@@ -12,6 +12,18 @@
     });
   }
 
+  // Появление блоков при прокрутке. Без JS всё видно сразу; то, что уже на экране, не прячем.
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (items) {
+      items.forEach(function (it) {
+        if (it.isIntersecting) { it.target.classList.add("in"); io.unobserve(it.target); }
+      });
+    }, { rootMargin: "0px 0px -8% 0px" });
+    document.querySelectorAll(".section-head, .mate, .team-help, .tile, .spa-card, .mosaic, .reviews, .promo, .master, .card").forEach(function (el) {
+      if (el.getBoundingClientRect().top > window.innerHeight) { el.classList.add("reveal"); io.observe(el); }
+    });
+  }
+
   window.dataLayer = window.dataLayer || [];
   document.addEventListener("click", function (ev) {
     var a = ev.target.closest && ev.target.closest("[data-track]");
