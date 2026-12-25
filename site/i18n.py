@@ -1,4 +1,4 @@
-"""Языковые версии сайта: /kk/, /en/, /zh/.
+"""Языковые версии сайта: /kk/, /en/, /zh/, /ar/.
 
 Русская страница собирается в build.py, здесь её тексты заменяются переводом из data/i18n/<язык>.json
 (ключ: русский текст). Цены в ключах заменены на {p}: они всегда берутся из Altegio.
@@ -12,14 +12,23 @@ import re
 from urllib.parse import quote, unquote
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-LANGS = [("ru", "ru", "Рус"), ("kk", "kk", "Қаз"), ("en", "en", "Eng"), ("zh", "zh-Hans", "中文")]  # папка, hreflang, подпись
+LANGS = [("ru", "ru", "Рус"), ("kk", "kk", "Қаз"), ("en", "en", "Eng"), ("zh", "zh-Hans", "中文"), ("ar", "ar", "عربي")]  # папка, hreflang, подпись
 SEP = "\u2063"  # невидимая граница частей составной строки (title, description), в готовую страницу не попадает
 CYR = re.compile("[А-Яа-яЁё]")
 PRICE = re.compile("\\d{1,3}(?:[ \u00a0]\\d{3})+[ \u00a0]₸")
 TOKEN = re.compile(r"(<script[\s\S]*?</script>|<!--[\s\S]*?-->|<[^>]+>)")
 # Метку «пишу с сайта thepalm.kz» ищет WhatsApp-бот, по ней считаются заявки с сайта: в любом языке она остаётся русской
 WA_MARK = "Здравствуйте, пишу с сайта thepalm.kz."
-OG_LOCALE = {"kk": "kk_KZ", "en": "en_US", "zh": "zh_CN"}
+OG_LOCALE = {"kk": "kk_KZ", "en": "en_US", "zh": "zh_CN", "ar": "ar_AE"}
+FONTS_URL = re.compile(r"https://fonts\.googleapis\.com/css2\?[^\"]*")
+# В Manrope нет казахских букв Ә Ғ Қ Ң Ұ, в обоих фирменных шрифтах нет арабских
+FONTS = {
+    "kk": "family=Cormorant+Garamond:wght@500;600&amp;family=Golos+Text:wght@400;500;600",
+    "ar": "family=Cormorant+Garamond:wght@600&amp;family=Manrope:wght@400;500;600"
+          "&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600&amp;family=Noto+Naskh+Arabic:wght@600",
+}
+# Телефон и «−10%» в строке справа налево переворачиваются, поэтому обёрнуты в невидимые знаки «слева направо»
+LTR = re.compile(r"\+7[\d ]{10,}\d|−\d+%")
 
 
 class Translator:
@@ -48,7 +57,10 @@ class Translator:
         return lead + out + ("" if self.lang == "zh" and tail == " " else tail)
 
     def node(self, s):
-        return html.escape(self.text(html.unescape(s)), quote=False)
+        return self.isolate(html.escape(self.text(html.unescape(s)), quote=False))
+
+    def isolate(self, s):
+        return LTR.sub(lambda m: f"\u2066{m[0]}\u2069", s) if self.lang == "ar" else s
 
     def paragraph(self, inner):
         """Абзац со ссылками внутри переводится целиком: ссылки в ключе обозначены <1>…</1>."""
@@ -60,7 +72,7 @@ class Translator:
         flat = re.sub(r"<a\b[^>]*>", mark, inner)
         n = iter(range(1, len(tags) + 1))
         flat = re.sub(r"</a>", lambda m: f"</{next(n)}>", flat)
-        out = self.text(html.unescape(flat))
+        out = self.isolate(self.text(html.unescape(flat)))
         out = re.sub(r"<(\d+)>", lambda m: tags[int(m[1]) - 1], out)
         return re.sub(r"</\d+>", "</a>", out)
 
@@ -129,7 +141,9 @@ class Translator:
                     pass
                 elif t.startswith("<"):
                     if t.startswith("<html"):
-                        t = f'<html lang="{dict((a, b) for a, b, _ in LANGS)[self.lang]}">'
+                        t = f'<html lang="{dict((a, b) for a, b, _ in LANGS)[self.lang]}"{' dir="rtl"' if self.lang == "ar" else ""}>'
+                    elif self.lang in FONTS and FONTS_URL.search(t):
+                        t = FONTS_URL.sub(f"https://fonts.googleapis.com/css2?{FONTS[self.lang]}&amp;display=swap", t)
                     elif 'rel="canonical"' in t or 'property="og:url"' in t:
                         t = t.replace(domain + path, domain + here)
                     elif 'property="og:locale"' in t:
