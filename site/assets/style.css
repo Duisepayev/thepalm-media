@@ -132,30 +132,26 @@ p { margin: 0 0 1em; }
 .tile:nth-child(1), .tile:nth-child(2) { grid-column: span 6; height: 400px; }
 .tile-img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
 .tile:hover .tile-img { transform: scale(1.04); }
-.tile::after, .slide::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(24,16,11,.94) 0%, rgba(24,16,11,.72) 28%, rgba(24,16,11,0) 68%); }
+.tile::after, .mate::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(24,16,11,.94) 0%, rgba(24,16,11,.72) 28%, rgba(24,16,11,0) 68%); }
 .tile-body { position: absolute; z-index: 1; left: 24px; right: 24px; bottom: 20px; }
 .tile-body h3 { font-size: 1.75rem; margin: 0 0 .1em; }
 .tile-body p { margin: 0 0 .5em; font-size: .96rem; color: #e9dfd3; }
 .tile-price { font-weight: 600; color: var(--gold-2); }
 
-/* лента мастеров (главная) */
-.slider { display: grid; grid-auto-flow: column; grid-auto-columns: 272px; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
-  margin-inline: calc(50% - 50vw); padding-inline: max(20px, calc(50vw - 570px)); scroll-padding-inline: max(20px, calc(50vw - 570px)); }
-.slider::-webkit-scrollbar { display: none; }
-.slide { position: relative; height: 420px; scroll-snap-align: start; border-radius: var(--radius); overflow: hidden; background: var(--dark); color: #fff; }
-.slide-img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
-.slide-body { position: absolute; z-index: 1; left: 18px; right: 18px; bottom: 18px; }
-.slide-body h3 { font-size: 1.9rem; margin: 0; }
-.slide-body p { margin: 0; font-size: .9rem; line-height: 1.4; }
-.slide-exp { color: var(--gold-2); }
-.slide-skills { color: #e9dfd3; min-height: 2.8em; }
-.slide-body .btn { margin-top: 12px; width: 100%; }
-.slider-nav { display: flex; gap: 8px; }
-.slider-nav[hidden] { display: none; }
-.slider-nav button { width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid var(--gold); background: none; color: var(--ink); font: 1.1rem/1 var(--sans); cursor: pointer; transition: background .15s, color .15s; }
-.slider-nav button:hover:not(:disabled) { background: var(--dark); border-color: var(--dark); color: #fff; }
-.slider-nav button:disabled { opacity: .35; cursor: default; }
-.slider-more { margin: 22px 0 0; }
+/* мастера на главной: все сразу */
+.team { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.mate { position: relative; aspect-ratio: 5/7; border-radius: var(--radius); overflow: hidden; background: var(--dark); color: #fff; }
+.mate-img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+.mate:hover .mate-img { transform: scale(1.04); }
+.mate-body { position: absolute; z-index: 1; left: 18px; right: 18px; bottom: 18px; }
+.mate-body h3 { font-size: 1.9rem; margin: 0; }
+.mate-body p { margin: 0; font-size: .9rem; line-height: 1.4; }
+.mate-exp { color: var(--gold-2); }
+.mate-skills { color: #e9dfd3; min-height: 2.8em; }
+.mate-body .btn { margin-top: 12px; width: 100%; }
+.team-help { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 24px; border-radius: var(--radius); background: #f0e4d2; }
+.team-help h3 { font-size: 1.9rem; }
+.team-help p { color: #5f5043; }
 
 /* masters */
 .masters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
@@ -243,7 +239,7 @@ p { margin: 0 0 1em; }
 @media (max-width: 1000px) {
   .header-phone { display: none; }
   .cards, .price-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .masters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .masters, .team { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .spa-grid { grid-template-columns: 1fr; }
 }
 
@@ -273,8 +269,16 @@ p { margin: 0 0 1em; }
   .wrap { padding: 0 16px; }
   .wrap.hero-inner { padding: 0 16px 32px; }
   .hero-photo { margin: 0 -16px 22px; }
-  .slider { padding-inline: 16px; scroll-padding-inline: 16px; grid-auto-columns: 74vw; }
-  .slider-nav { display: none; }
+  .team { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .mate { aspect-ratio: 3/5; }
+  .mate-body { left: 12px; right: 12px; bottom: 12px; }
+  .mate-body h3 { font-size: 1.55rem; }
+  .mate-body p { font-size: .82rem; }
+  .mate-body .btn { padding: .65em .6em; font-size: .88rem; }
+  .team-help { padding: 16px; }
+  .team-help h3 { font-size: 1.4rem; }
+  .team-help p { font-size: .88rem; }
+  .team-help .btn { padding: .65em .8em; font-size: .84rem; white-space: normal; }
   .tiles { gap: 12px; }
   .tile, .tile:nth-child(1), .tile:nth-child(2) { grid-column: span 12; height: 230px; }
   .price-time { padding: .5em .8em; margin-left: 2px; }

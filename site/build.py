@@ -342,14 +342,14 @@ def spa_card(pg, p):
 </article>"""
 
 
-def master_slide(pg, m):
-    """Карточка мастера в ленте на главной: фото, имя, опыт, три техники."""
-    return f"""<article class="slide">
-  {img(pg, m['photo'], 'Мастер ' + m['name'], 'slide-img', w=510, h=600)}
-  <div class="slide-body">
+def master_tile(pg, m):
+    """Карточка мастера на главной: крупное фото, имя, опыт, три техники. Видны все мастера сразу."""
+    return f"""<article class="mate">
+  {img(pg, m['photo'], 'Мастер ' + m['name'], 'mate-img', w=510, h=600)}
+  <div class="mate-body">
     <h3>{e(m['name'])}</h3>
-    <p class="slide-exp">Опыт {e(m['experience'])}</p>
-    <p class="slide-skills">{e(", ".join(s.replace(" массаж", "").lower() if i else s.replace(" массаж", "") for i, s in enumerate(m['skills'][:3])))}</p>
+    <p class="mate-exp">Опыт {e(m['experience'])}</p>
+    <p class="mate-skills">{e(", ".join(s.replace(" массаж", "").lower() if i else s.replace(" массаж", "") for i, s in enumerate(m['skills'][:3])))}</p>
     {btn_wa("Записаться", topic="к мастеру " + m['name'], where="master", cls="btn btn-light btn-sm")}
   </div>
 </article>"""
@@ -492,7 +492,7 @@ def page_home():
     pg = Page("/")
     massage_tiles = "".join(massage_tile(pg, by_slug(s)) for s in HOME_MASSAGE)
     spa_cards = "".join(spa_card(pg, p) for p in PROGRAMS if p["group"] == "spa")
-    masters = "".join(master_slide(pg, m) for m in MASTERS)
+    masters = "".join(master_tile(pg, m) for m in MASTERS)
     body = f"""
 <section class="hero">
   <div class="wrap hero-inner">
@@ -514,9 +514,14 @@ def page_home():
 {promos_block([0])}
 <section class="section" id="mastera">
   <div class="wrap">
-    <div class="section-head"><h2 class="h2">Наши мастера</h2><div class="slider-nav" hidden><button type="button" data-slide="-1" aria-label="Предыдущие мастера">←</button><button type="button" data-slide="1" aria-label="Следующие мастера">→</button></div></div>
-    <div class="slider" id="masters-slider" tabindex="0" aria-label="Мастера The Palm">{masters}</div>
-    <p class="slider-more"><a class="link" href="{pg.url('/mastera/')}">Подробнее о мастерах →</a></p>
+    <div class="section-head"><h2 class="h2">Наши мастера</h2><a class="link" href="{pg.url('/mastera/')}">Подробнее о мастерах →</a></div>
+    <div class="team">{masters}
+      <div class="team-help">
+        <h3>Не знаете, кого выбрать?</h3>
+        <p>Напишите, что беспокоит и когда удобно. Администратор подберёт мастера.</p>
+        {btn_wa("Подобрать мастера", topic="мастер на ваш выбор", where="master_help", cls="btn btn-dark btn-sm")}
+      </div>
+    </div>
   </div>
 </section>
 {promos_block([1])}
