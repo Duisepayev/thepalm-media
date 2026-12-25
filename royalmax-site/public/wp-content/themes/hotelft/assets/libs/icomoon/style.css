@@ -1,0 +1,135 @@
+@font-face {
+  font-family: 'icomoon';
+  src:  url('fonts/icomoon.eot?gwjzip');
+  src:  url('fonts/icomoon.eot?gwjzip#iefix') format('embedded-opentype'),
+    url('fonts/icomoon.ttf?gwjzip') format('truetype'),
+    url('fonts/icomoon.woff?gwjzip') format('woff'),
+    url('fonts/icomoon.svg?gwjzip#icomoon') format('svg');
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+
+[class^="icomoon-"], [class*=" icomoon-"] {
+  /* use !important to prevent issues with browser extensions that change fonts */
+  font-family: 'icomoon' !important;
+  speak: never;
+  font-style: normal;
+  font-weight: normal;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+
+  /* Better Font Rendering =========== */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.icomoon-adoption:before {
+  content: "\e900";
+}
+.icomoon-air-conditioner:before {
+  content: "\e901";
+}
+.icomoon-airport:before {
+  content: "\e902";
+}
+.icomoon-airport-1:before {
+  content: "\e903";
+}
+.icomoon-alarm-clock:before {
+  content: "\e904";
+}
+.icomoon-bath:before {
+  content: "\e905";
+}
+.icomoon-bathtub:before {
+  content: "\e906";
+}
+.icomoon-bathtub-1:before {
+  content: "\e907";
+}
+.icomoon-bed:before {
+  content: "\e908";
+}
+.icomoon-bed-1:before {
+  content: "\e909";
+}
+.icomoon-checked:before {
+  content: "\e90a";
+}
+.icomoon-child-face:before {
+  content: "\e90b";
+}
+.icomoon-coffee-maker:before {
+  content: "\e90c";
+}
+.icomoon-customer:before {
+  content: "\e90d";
+}
+.icomoon-diamond:before {
+  content: "\e90e";
+}
+.icomoon-dollar-symbol:before {
+  content: "\e90f";
+}
+.icomoon-down-arrow:before {
+  content: "\e910";
+}
+.icomoon-hairdryer:before {
+  content: "\e911";
+}
+.icomoon-hand:before {
+  content: "\e912";
+}
+.icomoon-hot-coffee:before {
+  content: "\e913";
+}
+.icomoon-housekeeper:before {
+  content: "\e914";
+}
+.icomoon-key:before {
+  content: "\e915";
+}
+.icomoon-location:before {
+  content: "\e916";
+}
+.icomoon-man:before {
+  content: "\e917";
+}
+.icomoon-manager:before {
+  content: "\e918";
+}
+.icomoon-mobile-payment:before {
+  content: "\e919";
+}
+.icomoon-offer:before {
+  content: "\e91a";
+}
+.icomoon-parking:before {
+  content: "\e91b";
+}
+.icomoon-pin-point:before {
+  content: "\e91c";
+}
+.icomoon-point:before {
+  content: "\e91d";
+}
+.icomoon-television-screen:before {
+  content: "\e91e";
+}
+.icomoon-tick:before {
+  content: "\e91f";
+}
+.icomoon-tissue-box:before {
+  content: "\e920";
+}
+.icomoon-weather:before {
+  content: "\e921";
+}
+.icomoon-wifi:before {
+  content: "\e922";
+}
+.icomoon-wifi-1:before {
+  content: "\e923";
+}

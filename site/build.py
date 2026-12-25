@@ -24,6 +24,12 @@ def load(name):
 
 S = load("settings.json")
 MASTERS = load("masters.json")["masters"]
+REVIEWS = load("reviews.json")
+
+# Версия стилей/скриптов: меняется при каждом изменении файлов, чтобы браузеры не держали старый кэш
+import hashlib as _hl
+ASSET_V = _hl.md5(b"".join(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", n), "rb").read()
+                          for n in ("style.css", "main.js"))).hexdigest()[:8]
 PROGRAMS_DATA = load("programs.json")
 PROGRAMS = PROGRAMS_DATA["programs"]
 ALTEGIO = {s["id"]: s for s in load("altegio-services.json")["services"]}
@@ -101,6 +107,17 @@ def btn_call(label="Позвонить", where="", cls="btn btn-ghost"):
             f'{ICON_PHONE}<span>{e(label)}</span></a>')
 
 
+ICON_CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm12 7v10H5V9h14Zm-9 3H7v3h3v-3Z"/></svg>'
+
+
+def btn_online(where=""):
+    """Небольшая ссылка на онлайн-запись Altegio. Главная кнопка остаётся WhatsApp."""
+    if not S.get("booking_url"):
+        return ""
+    return (f'<a class="btn-online" href="{e(S["booking_url"])}" target="_blank" rel="noopener" '
+            f'data-track="online_booking_click" data-where="{e(where)}">{ICON_CAL}<span>Выбрать время онлайн</span></a>')
+
+
 def jsonld():
     data = {
         "@context": "https://schema.org",
@@ -138,6 +155,16 @@ def layout(pg, title, description, body, image="reception.webp"):
                     f"(window,document,'script','dataLayer','{gtm}');</script>")
         gtm_body = (f'<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={gtm}" height="0" width="0" '
                     f'style="display:none;visibility:hidden"></iframe></noscript>')
+    ym = S.get("ym_id")
+    if ym and not PREVIEW:
+        gtm_head += (f'<script>(function(m,e,t,r,i,k,a){{m[i]=m[i]||function(){{(m[i].a=m[i].a||[]).push(arguments)}};'
+                     f'm[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){{if(document.scripts[j].src===r){{return;}}}}'
+                     f'k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)}})'
+                     f'(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");'
+                     f'ym({ym},"init",{{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true}});'
+                     f'window.YM_ID={ym};</script>')
+        gtm_body += (f'<noscript><div><img src="https://mc.yandex.ru/watch/{ym}" '
+                     f'style="position:absolute;left:-9999px" alt=""></div></noscript>')
     u = pg.url
     nav = [("/programmy/", "Цены"), ("/#massazh", "Массаж"), ("/#spa", "SPA"), ("/mastera/", "Мастера"), ("/contact/", "Контакты")]
     nav_html = "".join(
@@ -162,7 +189,7 @@ def layout(pg, title, description, body, image="reception.webp"):
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{u('/assets/style.css')}">
+<link rel="stylesheet" href="{u('/assets/style.css')}?v={ASSET_V}">
 {jsonld()}
 {gtm_head}
 </head>
@@ -203,13 +230,13 @@ def layout(pg, title, description, body, image="reception.webp"):
       <p><a href="{S['instagram']}" target="_blank" rel="noopener">Instagram</a><br><a href="{S['tiktok']}" target="_blank" rel="noopener">TikTok</a></p>
     </div>
   </div>
-  <div class="wrap footer-bottom muted">© The Palm massage &amp; spa, Алматы</div>
+  <div class="wrap footer-bottom muted">© The Palm massage &amp; spa, Алматы · <a href="{pg.url('/privacy/')}">Политика конфиденциальности</a></div>
 </footer>
 <div class="mobile-bar">
   {btn_wa("WhatsApp", where="mobile_bar", cls="btn btn-primary")}
   {btn_call("Позвонить", where="mobile_bar", cls="btn btn-dark")}
 </div>
-<script src="{u('/assets/main.js')}" defer></script>
+<script src="{u('/assets/main.js')}?v={ASSET_V}" defer></script>
 </body>
 </html>
 """
@@ -220,9 +247,30 @@ def img(pg, name, alt, cls="", loading="lazy", w=None, h=None):
     return f'<img class="{cls}" src="{pg.url("/assets/img/" + name)}" alt="{e(alt)}" loading="{loading}"{size}>'
 
 
-def promos_block():
-    items = "".join(f'<div class="promo"><strong>{e(p["title"])}</strong><span>{e(p["text"])}</span></div>' for p in S["promos"])
-    return f'<section class="promos"><div class="wrap promos-row">{items}<p class="promo-note">{e(S["promo_note"])}</p></div></section>'
+def promos_block(only=None):
+    """Карточки акций. only — индексы акций для показа (на главной акции разнесены по странице)."""
+    promos = S["promos"] if only is None else [S["promos"][i] for i in only]
+    cards = ""
+    for p in promos:
+        t = p["title"]
+        badge, rest = (t.split(" ", 1) + [""])[:2] if t.startswith(("−", "-")) and "%" in t.split(" ")[0] else ("%", t)
+        cards += (f'<div class="promo"><div class="promo-badge">{e(badge)}</div>'
+                  f'<div class="promo-body"><strong>{e(rest[:1].upper() + rest[1:])}</strong><span>{e(p["text"])}</span>'
+                  f'{btn_wa("Записаться со скидкой", topic=t, where="promo", cls="btn promo-btn")}</div></div>')
+    return f'<section class="promos"><div class="wrap promos-row">{cards}</div></section>'
+
+
+def reviews_block():
+    r = REVIEWS
+    items = "".join(f'<figure class="review"><div class="review-stars" aria-hidden="true">★★★★★</div>'
+                    f'<blockquote>«{e(x["text"])}»</blockquote>'
+                    f'<figcaption>{e(x["name"])} · <span>{e(x["date"])}</span></figcaption></figure>' for x in r["reviews"])
+    return f"""<section class="section" id="otzyvy">
+  <div class="wrap">
+    <div class="section-head"><h2 class="h2">Отзывы гостей</h2><a class="link" href="{e(r['url'])}" target="_blank" rel="noopener" data-track="reviews_click">{e(r['source'])}: ★ {e(r['rating'])} · {r['ratings_count']} оценок →</a></div>
+    <div class="reviews">{items}</div>
+  </div>
+</section>"""
 
 
 def program_card(pg, p):
@@ -291,10 +339,15 @@ def faq():
     qa = [
         ("Вы правда работаете круглосуточно?", "Да, The Palm открыт 24/7, без выходных. Можно прийти после работы, поздно вечером или ранним утром."),
         ("Как записаться?", "Напишите нам в WhatsApp или позвоните по номеру " + S["phone"] + ". Администратор подберёт время и мастера."),
-        ("Есть ли скидки?", "По будням с 10:00 до 17:00 скидка 10% на все программы. Для первого посещения скидка 10% на любые процедуры. Скидки не суммируются."),
+        ("Есть ли скидки?", "По будням с 10:00 до 17:00 скидка 10% на все программы. Для первого посещения скидка 10% на любые процедуры."),
         ("Что взять с собой?", "Ничего. Есть душевые, халаты, полотенца и одноразовые тапочки. Приходите налегке."),
     ]
     items = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in qa)
+    # Ответ со ссылкой на каталог Pro-body.kz (просьба владельца 22.11.2026)
+    items += ('<details><summary>Где ещё найти массаж в Алматы, если у вас всё занято?</summary>'
+              '<p>Свободных мастеров и салоны можно посмотреть в каталоге '
+              '<a href="https://pro-body.kz/almaty" target="_blank" rel="noopener" data-track="probody_click">Pro-body.kz</a>. '
+              'Там анкеты с фото, ценами и отзывами.</p></details>')
     return f'<section class="section"><div class="wrap narrow"><h2 class="h2">Частые вопросы</h2><div class="faq">{items}</div></div></section>'
 
 
@@ -302,9 +355,6 @@ def contacts_block(pg, heading="Как нас найти"):
     lat, lon = S["geo"]["lat"], S["geo"]["lon"]
     gmaps = f"https://www.google.com/maps/dir/?api=1&destination={lat},{lon}"
     gis = f"https://2gis.kz/almaty/firm/{S['twogis_firm_id']}"
-    gis_opts = json.dumps({"pos": {"lat": lat, "lon": lon, "zoom": 16}, "opt": {"city": "almaty"},
-                           "org": S["twogis_firm_id"]}, separators=(",", ":"))
-    gis_widget = "https://widgets.2gis.com/widget?type=firmsonmap&options=" + quote(gis_opts)
     return f"""<section class="section contacts" id="kontakty">
   <div class="wrap contacts-grid">
     <div>
@@ -316,7 +366,12 @@ def contacts_block(pg, heading="Как нас найти"):
       <p class="route-links"><a href="{gmaps}" target="_blank" rel="noopener" data-track="route_click" data-where="google_maps">Маршрут в Google Maps</a>
       <a href="{gis}" target="_blank" rel="noopener" data-track="route_click" data-where="2gis">Открыть в 2ГИС</a></p>
     </div>
-    <div class="map"><iframe title="The Palm на карте 2ГИС" loading="lazy" src="{e(gis_widget)}"></iframe></div>
+    <a class="map map-static" href="{gis}" target="_blank" rel="noopener" data-track="route_click" data-where="2gis_map" aria-label="Открыть The Palm в 2ГИС">
+      {img(pg, 'map-2gis-streets.webp', 'The Palm на карте 2ГИС: Аль-Фараби 41/7, ЖК Metropole', 'map-img', w=800, h=600)}
+      <span class="map-pin-label">The Palm</span>
+      <span class="map-cta">Открыть в 2ГИС →</span>
+      <span class="map-copy">© 2ГИС</span>
+    </a>
   </div>
 </section>"""
 
@@ -330,7 +385,7 @@ def page_home():
     pg = Page("/")
     massage_cards = "".join(program_card(pg, by_slug(s)) for s in HOME_MASSAGE)
     spa_cards = "".join(spa_card(pg, p) for p in PROGRAMS if p["group"] == "spa")
-    masters = "".join(master_card(pg, m) for m in MASTERS[:8])
+    masters = "".join(master_card(pg, m) for m in MASTERS)
     body = f"""
 <section class="hero">
   {img(pg, 'hero.webp', 'Вход в The Palm massage & spa', 'hero-bg', loading='eager', w=1080, h=730)}
@@ -347,13 +402,14 @@ def page_home():
     </ul>
   </div>
 </section>
-{promos_block()}
+{promos_block([0])}
 <section class="section" id="mastera">
   <div class="wrap">
     <div class="section-head"><h2 class="h2">Наши мастера</h2><a class="link" href="{pg.url('/mastera/')}">Все мастера →</a></div>
     <div class="masters">{masters}</div>
   </div>
 </section>
+{promos_block([1])}
 <section class="section" id="massazh">
   <div class="wrap">
     <div class="section-head"><h2 class="h2">Популярные массажи</h2><a class="link" href="{pg.url('/programmy/')}">Все цены →</a></div>
@@ -385,6 +441,7 @@ def page_home():
     </div>
   </div>
 </section>
+{reviews_block()}
 {faq()}
 {contacts_block(pg)}
 """
@@ -411,7 +468,7 @@ def page_program(p):
       <p class="lead">{e(p['lead'])}</p>
       <div class="price-card">{price_rows(p['prices'])}</div>
       <div class="btn-row">{btn_wa(topic=p['title'], where="program")}{btn_call(where="program")}</div>
-      <p class="muted small">{e(S['promos'][0]['text'])} {e(S['promos'][1]['text'])} {e(S['promo_note'])}</p>
+      <p class="muted small">{e(S['promos'][0]['text'])} {e(S['promos'][1]['text'])}</p>
     </div>
     {img(pg, p['image'], p['title'], 'program-img', loading='eager', w=1080, h=610)}
   </div>
@@ -488,6 +545,35 @@ def page_404():
     return pg, layout(pg, "Страница не найдена — The Palm", "Страница не найдена.", body)
 
 
+def page_privacy():
+    pg = Page("/privacy/")
+    body = f"""
+<section class="page-head"><div class="wrap narrow"><h1>Политика конфиденциальности</h1>
+<p class="lead">Как The Palm massage &amp; spa обращается с вашими данными, когда вы пишете нам в WhatsApp, Instagram или записываетесь онлайн.</p></div></section>
+<section class="section"><div class="wrap narrow prose">
+<h2>Кто мы</h2>
+<p>{e(S['name'])}, {e(S['city'])}, {e(S['address'])}. Телефон и WhatsApp: {e(S['phone'])}. Почта: <a href="mailto:{e(S['email'])}">{e(S['email'])}</a>.</p>
+<h2>Какие данные мы получаем</h2>
+<ul>
+<li>номер телефона и имя из профиля WhatsApp;</li>
+<li>текст, голосовые сообщения и фото, которые вы нам отправляете;</li>
+<li>данные записи: программа, мастер, дата и время визита;</li>
+<li>рекламный источник, если вы пришли по объявлению (например, Instagram или Google).</li>
+</ul>
+<h2>Зачем</h2>
+<p>Чтобы ответить на вопросы, подобрать время и записать вас на процедуру, напомнить о визите и улучшать сервис. Часть ответов в WhatsApp готовит наш автоматический помощник на основе искусственного интеллекта; администраторы видят переписку и могут ответить сами.</p>
+<h2>Кому передаются данные</h2>
+<p>Только сервисам, без которых работа невозможна: WhatsApp (Meta) для переписки, система онлайн-записи Altegio для расписания, OpenAI для обработки текста и голосовых сообщений помощником. Мы не продаём и не передаём ваши данные для чужой рекламы.</p>
+<h2>Хранение и удаление</h2>
+<p>Переписка и данные записи хранятся на защищённых серверах столько, сколько нужно для обслуживания и учёта. Вы можете попросить показать или удалить ваши данные: напишите в WhatsApp {e(S['phone'])} или на {e(S['email'])}, мы ответим в течение 10 дней.</p>
+<h2>Изменения</h2>
+<p>Актуальная версия политики всегда на этой странице. Последнее обновление: 29 ноября 2026 года.</p>
+</div></section>
+"""
+    return pg, layout(pg, "Политика конфиденциальности — The Palm massage & spa",
+                      "Как The Palm обрабатывает данные клиентов в WhatsApp и при онлайн-записи.", body)
+
+
 MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"]
 
 
@@ -548,7 +634,7 @@ def main():
     if os.path.exists(DIST):
         shutil.rmtree(DIST)
     shutil.copytree(os.path.join(ROOT, "assets"), os.path.join(DIST, "assets"))
-    pages = [page_home(), page_prices(), page_masters(), page_contacts(), page_404()]
+    pages = [page_home(), page_prices(), page_masters(), page_contacts(), page_privacy(), page_404()]
     pages += [page_program(p) for p in PROGRAMS]
     pages += [page_blog()] + [page_post(p) for p in BLOG]
     for pg, content in pages:

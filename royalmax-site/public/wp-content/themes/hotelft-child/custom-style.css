@@ -1,0 +1,177 @@
+.prog {
+  padding-bottom: 80px !important;
+}
+
+.prog .ova-heading-subtitle {
+  margin-bottom: 30px;
+}
+
+.prog .room-info p {
+  width: 100%;
+}
+.prog .room-price {
+  margin-left: 10px;
+}
+
+.prog .room-image {
+  position: relative;
+  width: 100%;
+  height: auto;
+  padding-bottom: 100%;
+}
+
+.prog .room-image img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  height: 100% !important;
+}
+
+.prog__card_list .room-price-title {
+  padding-bottom: 0;
+}
+
+.prog .ova-room-list-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  grid-gap: 30px;
+}
+
+.prog .ova-room-list-2 .room-content .room-meta {
+  padding: 15px 0;
+}
+
+.prog .prog__price {
+  white-space: nowrap;
+}
+
+@media screen and (max-width: 1200px) {
+  .prog .ova-room-list-2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  .prog .ova-room-list-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.prog .room-info ol {
+  flex-direction: column !important;
+  list-style-type: decimal !important;
+  padding-left: 15px !important;
+}
+
+.prog .room-info ul:first-child,
+.prog .room-info ol:first-child {
+  margin-top: 0;
+}
+
+.prog .room-info ul:last-child,
+.prog .room-info ol:last-child {
+  margin-bottom: 0;
+}
+
+.prog .room-info ol li {
+  display: list-item !important;
+}
+
+.prog .room-info p {
+  margin-bottom: 5px;
+}
+
+.prog .room-info p:last-child {
+  margin-bottom: 0;
+}
+
+.custom_singl_product__descr {
+  margin-bottom: 50px;
+  clear: both;
+}
+
+.blog #sidebar {
+  display: block;
+}
+
+.single-post #sidebar,
+.blog #sidebar {
+  display: block;
+}
+
+.single-post #wp-block-search__input-1,
+.blog #wp-block-search__input-1 {
+  margin: 0 0 20px 0;
+}
+
+.whatsapp_btn {
+  display: inline-block;
+  padding: 8px 12px;
+  color: var(--primary);
+  border: 2px solid var(--primary);
+  background-color: transparent;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 1.2em;
+  letter-spacing: 0.01em;
+  font-weight: 600;
+  margin-top: 20px;
+}
+
+.blog .post-media img {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+  height: max(300px, 21vw);
+}
+
+.mob-widget__img--phone {
+  background-image: url(/wp-content/uploads/2023/09/phone03-1-2.png) !important;
+}
+
+.mob-widget__img--whatsupp {
+  background-image: url(/wp-content/uploads/2023/09/whatsapp03-1-1.svg) !important;
+}
+
+.single .related.products .products.columns-3 li {
+  @media screen and (max-width: 480px) {
+    width: 100%;
+  }
+}
+
+.prog_tab .elementor-tab-title {
+  background-color: #eeecec;
+}
+.prog_tab .elementor-tabs-wrapper {
+  display: flex !important;
+  justify-content: center;
+}
+
+.prog_tab .elementor-tab-mobile-title {
+  display: none !important;
+}
+
+.contact_social .elementor-social-icons-wrapper {
+  display: block !important;
+}
+
+@media screen and (min-width: 1025px) {
+  .gtranslate_wrapper {
+    max-width: 125px !important;
+  }
+}
+
+/* .gtranslate_wrapper .glink.nturl.notranslate {
+  padding: 5px;
+} */
+
+.main-navigation ul.menu.menu {
+  padding-left: 0;
+}
+
+@media screen and (max-width: 1024px) {
+  .gtranslate_wrapper {
+    margin: 10px 0 30px;
+  }
+}
