@@ -105,7 +105,14 @@
   "caption": "Та же улица, тот же вечер, а человек уже другой ❄️\n\nКому сегодня нужен массаж? Отметьте 👇\n\n📍 The Palm massage & spa, Алматы, Аль-Фараби 41/7\n🕐 Открыто 24/7\n📲 Запись в WhatsApp: +7 778 580 58 32, ссылка в профиле\n\nСол көше, сол кеш, бірақ массаждан кейін адам мүлде басқа.\nАлматыда тәулік бойы ашықпыз, WhatsApp арқылы жазылыңыз.\n\nSame street, same evening, a different person after a massage.\nOpen 24/7 in Almaty, book on WhatsApp.\n\n#массажалматы #спаалматы #алматы #массаж #юмор #мультфильм",
   "master": "Лашын",
   "published": "17957956758050296",
-  "trial": true
+  "trial": true,
+  "retries": [
+   {
+    "file": "08-after-work_v2.mp4",
+    "cover": "08-after-work_v2_cover.jpg"
+   }
+  ],
+  "views_1h": 147
  },
  {
   "date": "2027-01-02",
