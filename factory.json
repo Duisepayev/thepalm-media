@@ -109,7 +109,9 @@
   "retries": [
    {
     "file": "08-after-work_v2.mp4",
-    "cover": "08-after-work_v2_cover.jpg"
+    "cover": "08-after-work_v2_cover.jpg",
+    "published": "18151613866584607",
+    "trial": true
    }
   ],
   "views_1h": 147
